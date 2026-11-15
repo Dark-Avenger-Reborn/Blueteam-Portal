@@ -1,0 +1,7 @@
+{
+  "name": "lockdown-portal", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {"build": "node scripts/build.mjs", "start": "node --env-file-if-exists=.env server/index.mjs", "test": "node --test --test-isolation=none tests/*.test.mjs", "check": "node --check src/app.js && node --check server/index.mjs && node --check server/proxmox.mjs"},
+  "engines": {"node": ">=22.13"},
+  "dependencies": {"@novnc/novnc": "1.6.0", "express": "5.1.0", "express-rate-limit": "8.2.1", "helmet": "8.1.0", "ws": "8.18.3"},
+  "devDependencies": {"esbuild": "0.25.12"}
+}

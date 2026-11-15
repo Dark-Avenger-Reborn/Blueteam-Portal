@@ -1,0 +1,16 @@
+UB Network Defense logo, used as published
+https://ubnetdef.org/img/logo.png
+
+UB Network Defense emblem, used as published
+https://engineering.buffalo.edu/content/dam/engineering/computer-science-engineering/people/professional-and-student-organizations/ub-network-defense/photo-gallery/ub-netdef-logo-400x400.png
+
+Lockdown event branding and typography reference
+https://lockdown.ubnetdef.org/
+https://lockdown.ubnetdef.org/css/vec.css
+
+University at Buffalo digital palette
+https://www.buffalo.edu/brand/creative/color/color-palette.html
+
+Russo One (Latin WOFF2)
+https://fonts.google.com/specimen/Russo+One
+See RussoOne-OFL.txt for the font license.
