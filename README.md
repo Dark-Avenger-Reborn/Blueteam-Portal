@@ -92,6 +92,8 @@ Set `LOG_LEVEL=debug` in `.env` or launch with `LOG_LEVEL=debug bash run-debian.
 
 In the **organizer panel**, choose **Group VM folders by → Tags / Pools**. This is one shared setting for the entire portal; blue teams cannot change it. The choice is saved in the database and applied to all teams live, including users who are already signed in. Changing it rearranges the sidebar without disconnecting the selected VM console or changing competition access. Tags are the default for new and existing installations.
 
+Folders start collapsed in both modes. Click a folder to expand it; opened folders stay open during live inventory updates and reset to collapsed when you reload or sign in again.
+
 In pool mode, tags are ignored. Each Proxmox resource pool is a single top-level folder, even when its name contains `/`. Pools and their VMs sort naturally by name (e.g. Team 2 before Team 10); identical VM names use VM ID. VMs without a pool appear at the root. Only pools containing visible VMs are shown, using the existing permission-filtered inventory with no extra Proxmox API calls or pool administration permissions.
 
 ## Competition behavior

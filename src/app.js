@@ -33,7 +33,7 @@ let vms = [], selected = null, organizerLogin = false;
 let rfb = null, generation = 0, eventFeed = null, refreshTimer = null, healthTimer = null;
 let feedConnected = false, lastFeed = 0, consolePending = false, lastGuestClipboard = '';
 let inventoryRequest = null, inventoryState = 'loading', inventoryRetryAt = 0, inventoryFailures = 0;
-const collapsed = new Set(), taskStates = new Map(), busy = new Set();
+const expandedFolders = new Set(), taskStates = new Map(), busy = new Set();
 
 async function portalFetch(path, options) {
   const route = path.startsWith('/tasks/') ? '/tasks/:node/:id' : path;
@@ -175,7 +175,7 @@ function shell() {
 function treeMarkup(branch, path = [], depth = 0) {
   let html = '';
   for (const [name, child] of branch.children) {
-    const key = JSON.stringify([vmGrouping(),...path,name]), closed = collapsed.has(key);
+    const key = JSON.stringify([vmGrouping(),...path,name]), closed = !expandedFolders.has(key);
     html += `<button class="folder-row" style="--depth:${depth}" data-folder="${esc(key)}" aria-expanded="${!closed}">${icon('chevron', closed ? '' : 'expanded')}${icon('folder')}<span>${esc(name)}</span></button>${closed ? '' : treeMarkup(child, [...path,name], depth + 1)}`;
   }
   return html + branch.vms.map(vm => `<button class="vm-row ${selected === vm.id ? 'selected' : ''}" data-vm="${vm.id}" style="--depth:${depth}" aria-current="${selected === vm.id ? 'true' : 'false'}" title="${esc(vm.name)} · ${esc(vm.status)}"><i class="dot ${esc(vm.status)}"></i><span>${esc(vm.name)}</span></button>`).join('');
@@ -190,7 +190,7 @@ function renderTree() {
   showInventoryWarning(vms.length ? message : '');
   tree.querySelectorAll('[data-folder]').forEach(button => button.onclick = () => {
     const key = button.dataset.folder;
-    collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key); renderTree();
+    expandedFolders.has(key) ? expandedFolders.delete(key) : expandedFolders.add(key); renderTree();
   });
   tree.querySelectorAll('[data-vm]').forEach(button => button.onclick = () => selectVM(Number(button.dataset.vm)));
 }
@@ -266,7 +266,7 @@ function consolePlaceholder(vm) {
 }
 
 async function enter() {
-  collapsed.clear();
+  expandedFolders.clear();
   resetInventory();
   feedConnected = !!demo; lastFeed = Date.now();
   restoreInventory();
