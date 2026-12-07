@@ -184,6 +184,13 @@ export function createPortal(config, {proxmox,store}={}) {
     if(!state.running){for(const [ws,v]of consoles){ws.close(1008,'Competition stopped');v.upstream.close();}consoles.clear();pending.clear();}
     broadcast();res.json(state);
   });
+  app.post('/api/admin/grouping',auth,admin,(req,res)=>{
+    const {folderGroupBy}=req.body || {};
+    if (!['tags','pools'].includes(folderGroupBy)) throw new PortalError('Choose tags or pools for VM folders.');
+    const state=store.setFolderGroupBy(folderGroupBy,req.session.username);
+    log('folders.changed',{requestId:requestContext.getStore(),folderGroupBy,folderRevision:state.folderRevision},true);
+    broadcast();res.json(state);
+  });
   app.get('/api/admin/overview',auth,admin,(req,res)=>res.json({competition:store.state(),sessions:store.teamCount(),consoles:consoles.size,audit:store.auditLog()}));
   app.get('/api/vms',auth,team,active,async(req,res)=>{
     const vms=await proxmox.list(req.session);

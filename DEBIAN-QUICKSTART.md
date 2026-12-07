@@ -20,6 +20,12 @@ Open [http://localhost:3000](http://localhost:3000) on the Debian machine. Use *
 
 Teams sign in through Keycloak. Set `PROXMOX_OIDC_REALM` to the Proxmox OpenID Connect realm ID in `.env`. The Keycloak client configured for that realm must allow your exact portal callback URL, `<PUBLIC_ORIGIN>/api/sso/callback`. See **Keycloak team sign-in** in `README.md` for setup.
 
+## Choose VM folders
+
+In the **organizer panel**, set **Group VM folders by** to **Pools** for flat Proxmox pool folders, or **Tags** for the existing tag hierarchy. The choice applies to all teams immediately and survives restarts. Blue teams cannot change it. VM names sort naturally inside each pool. VMs without a pool stay at the root.
+
+After updating an existing checkout, run `npm run build` before restarting so the browser receives the new selector.
+
 ## Open it from a different computer
 
 The default listener is local to Debian. If Debian is a remote server, run this on your computer, leave the SSH session open, then visit [http://localhost:3000](http://localhost:3000) there.
