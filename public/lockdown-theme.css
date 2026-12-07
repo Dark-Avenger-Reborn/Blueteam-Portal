@@ -29,7 +29,7 @@
 }
 
 button:focus-visible, a:focus-visible, input:focus-visible,
-textarea:focus-visible, summary:focus-visible { outline-color: var(--focus); }
+textarea:focus-visible, select:focus-visible, summary:focus-visible { outline-color: var(--focus); }
 
 .btn {
   background: var(--raised);
@@ -202,6 +202,28 @@ input:focus, textarea:focus { border-color: var(--focus); }
 }
 .waiting-card p, .admin-card p, .admin-card > small { color: var(--muted); font-size: 13px; }
 .admin-icon { color: var(--accent); border-color: var(--line); background: var(--raised); }
+
+.organizer-setting {
+  display: grid;
+  gap: 9px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.organizer-setting label { color: var(--text); font-size: 12px; }
+.organizer-setting select {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.organizer-setting select:disabled { opacity: .6; }
+.organizer-setting p { font-size: 11px; margin: 0; }
 
 .modal-shade { background: #060c17aa; }
 .modal, .toast { background: var(--surface); border-color: var(--line); color: var(--text); }

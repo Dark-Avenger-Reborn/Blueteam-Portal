@@ -1,6 +1,6 @@
 # Lockdown
 
-A minimal self-hosted competition portal for **Proxmox VE QEMU VMs**. Teams sign in through Keycloak, browse a tag-based folder tree, and use Start, Stop, Reset and an embedded noVNC console. A separate organizer account starts and stops access for all teams.
+A minimal self-hosted competition portal for **Proxmox VE QEMU VMs**. Teams sign in through Keycloak, browse folders grouped by tags or Proxmox pools, and use Start, Stop, Reset and an embedded noVNC console. A separate organizer account starts and stops access for all teams.
 
 The published Sites version is an **interactive static demo** with simulated machines and console output. The real integration is the Node server included here; deploy it on a server with HTTPS and network access to your Proxmox cluster. Sites static hosting does not run this Node backend.
 
@@ -88,6 +88,12 @@ The portal logs failed Proxmox requests with the API path, elapsed time, and pha
 
 Set `LOG_LEVEL=debug` in `.env` or launch with `LOG_LEVEL=debug bash run-debian.sh` for request timings, inventory counts, event stream and console connection changes, and process health. Open the portal with `?debug=1` and show verbose messages in the browser Console for browser request timings, inventory refreshes, retries, and session events. Use `?debug=0` to turn browser diagnostics off. The browser's request ID matches the `[portal]` and `[proxmox]` lines for that HTTP request. TCP, TLS, and header times are milliseconds from the start of the attempt. Reused connections have no new TCP or TLS timing. Diagnostic lines exclude credentials, clipboard content, OIDC parameters, and console tickets.
 
+## VM folders
+
+In the **organizer panel**, choose **Group VM folders by → Tags / Pools**. This is one shared setting for the entire portal; blue teams cannot change it. The choice is saved in the database and applied to all teams live, including users who are already signed in. Changing it rearranges the sidebar without disconnecting the selected VM console or changing competition access. Tags are the default for new and existing installations.
+
+In pool mode, tags are ignored. Each Proxmox resource pool is a single top-level folder, even when its name contains `/`. Pools and their VMs sort naturally by name (e.g. Team 2 before Team 10); identical VM names use VM ID. VMs without a pool appear at the root. Only pools containing visible VMs are shown, using the existing permission-filtered inventory with no extra Proxmox API calls or pool administration permissions.
+
 ## Competition behavior
 
 - The competition starts **locked** on first deployment. State persists across restarts.
@@ -124,6 +130,6 @@ npm test
 npm run build
 ```
 
-Tests cover deterministic tag nesting, encryption/expiration, persistent competition state, login origin checks, role separation, VM action allowlists, permission requests, locked endpoint behavior, binary WebSocket relay, single-use console URLs, revocation on stop, stale URL rejection, and logout.
+Tests cover tag nesting, flat pool grouping, natural pool/VM sorting, unpooled VMs, session-scoped inventory, organizer-only settings, live team updates, persistence across restarts, and migration of an existing competition database.
 
 An earlier live-cluster test listed five assigned QEMU VMs and received framebuffer data over a noVNC WebSocket. That test also confirmed that Proxmox reports non-propagating grants as `0` in `/access/permissions`. Validate power operations and guest clipboard support on a disposable practice VM before your event.

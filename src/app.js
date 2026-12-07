@@ -1,7 +1,7 @@
 import RFBModule from '@novnc/novnc/lib/rfb.js';
 import {icon} from './icons.js';
 import {Demo} from './demo.js';
-import {buildTree} from './model.js';
+import {buildTree,buildPoolTree} from './model.js';
 
 // noVNC 1.6.0 is published as Babel-transpiled CommonJS. Depending on the
 // bundler's CJS interop mode, its class is either the import itself or nested
@@ -13,6 +13,7 @@ let showLocalCursor = true;
 try { showLocalCursor = localStorage.getItem(LOCAL_CURSOR_KEY) !== 'off'; } catch {}
 const INVENTORY_CACHE_KEY = 'lockdown:vm-list';
 const INVENTORY_CACHE_AGE = 60_000;
+const INVENTORY_CACHE_VERSION = 2;
 const debug = (() => {
   const setting = new URLSearchParams(location.search).get('debug');
   try {
@@ -171,11 +172,11 @@ function shell() {
   renderTree(); renderMain(); updateLock();
 }
 
-function treeMarkup(branch, path = '', depth = 0) {
+function treeMarkup(branch, path = [], depth = 0) {
   let html = '';
-  for (const [tag, child] of branch.children) {
-    const key = `${path}/${tag}`, closed = collapsed.has(key);
-    html += `<button class="folder-row" style="--depth:${depth}" data-folder="${esc(key)}" aria-expanded="${!closed}">${icon('chevron', closed ? '' : 'expanded')}${icon('folder')}<span>${esc(tag)}</span></button>${closed ? '' : treeMarkup(child, key, depth + 1)}`;
+  for (const [name, child] of branch.children) {
+    const key = JSON.stringify([vmGrouping(),...path,name]), closed = collapsed.has(key);
+    html += `<button class="folder-row" style="--depth:${depth}" data-folder="${esc(key)}" aria-expanded="${!closed}">${icon('chevron', closed ? '' : 'expanded')}${icon('folder')}<span>${esc(name)}</span></button>${closed ? '' : treeMarkup(child, [...path,name], depth + 1)}`;
   }
   return html + branch.vms.map(vm => `<button class="vm-row ${selected === vm.id ? 'selected' : ''}" data-vm="${vm.id}" style="--depth:${depth}" aria-current="${selected === vm.id ? 'true' : 'false'}" title="${esc(vm.name)} · ${esc(vm.status)}"><i class="dot ${esc(vm.status)}"></i><span>${esc(vm.name)}</span></button>`).join('');
 }
@@ -184,7 +185,7 @@ function renderTree() {
   const tree = $('#vm-tree');
   if (!tree) return;
   const message = inventoryMessage();
-  tree.innerHTML = vms.length ? treeMarkup(buildTree(vms, config.tagOrder)) :
+  tree.innerHTML = vms.length ? treeMarkup(vmGrouping() === 'pools' ? buildPoolTree(vms) : buildTree(vms, config.tagOrder)) :
     `<p class="tree-empty" role="status">${esc(message || 'No machines available.')}</p>`;
   showInventoryWarning(vms.length ? message : '');
   tree.querySelectorAll('[data-folder]').forEach(button => button.onclick = () => {
@@ -207,8 +208,19 @@ function renderMain() {
   const root = $('#workspace');
   if (!root || !user) return;
   if (user.role === 'admin') {
-    root.innerHTML = `<section class="admin-card"><div class="admin-icon">${icon(competition.running ? 'play' : 'lock')}</div><h1>Competition ${competition.running ? 'running' : 'stopped'}</h1><p>${competition.running ? 'Teams can use their machines.' : 'Teams are waiting for you to start.'}</p><button class="btn ${competition.running ? 'danger' : 'primary'}" id="toggle-competition">${icon(competition.running ? 'stop' : 'play')}${competition.running ? 'Stop competition' : 'Start competition'}</button><small>Stopping locks access. VMs keep running.</small></section>`;
+    root.innerHTML = `<section class="admin-card"><div class="admin-icon">${icon(competition.running ? 'play' : 'lock')}</div><h1>Competition ${competition.running ? 'running' : 'stopped'}</h1><p>${competition.running ? 'Teams can use their machines.' : 'Teams are waiting for you to start.'}</p><button class="btn ${competition.running ? 'danger' : 'primary'}" id="toggle-competition">${icon(competition.running ? 'stop' : 'play')}${competition.running ? 'Stop competition' : 'Start competition'}</button><small>Stopping locks access. VMs keep running.</small><div class="organizer-setting"><label for="folder-group-by">Group VM folders by</label><select id="folder-group-by" aria-describedby="grouping-description"><option value="tags" ${vmGrouping() === 'tags' ? 'selected' : ''}>Tags</option><option value="pools" ${vmGrouping() === 'pools' ? 'selected' : ''}>Pools</option></select><p id="grouping-description">Applies to all teams. Pools appear as flat folders.</p></div></section>`;
     $('#toggle-competition').onclick = toggleCompetition;
+    const grouping = $('#folder-group-by'), previous = vmGrouping();
+    grouping.onchange = async () => {
+      grouping.disabled = true;
+      try {
+        applyCompetition(await api('/admin/grouping', {folderGroupBy:grouping.value}));
+        toast('VM folders updated for all teams.');
+      } catch (error) {
+        grouping.value = previous;
+        toast(error.message, true);
+      } finally { if (grouping.isConnected) grouping.disabled = false; }
+    };
     return;
   }
   const vm = vms.find(item => item.id === selected);
@@ -254,6 +266,7 @@ function consolePlaceholder(vm) {
 }
 
 async function enter() {
+  collapsed.clear();
   resetInventory();
   feedConnected = !!demo; lastFeed = Date.now();
   restoreInventory();
@@ -261,6 +274,7 @@ async function enter() {
   shell(); startLive(); await refresh();
 }
 
+function vmGrouping() { return competition.folderGroupBy === 'pools' ? 'pools' : 'tags'; }
 function selectionKey() { return user ? `lockdown:selected-vm:${user.username}` : ''; }
 function rememberVM(id) {
   try { localStorage.setItem(selectionKey(), String(id)); } catch {}
@@ -279,9 +293,9 @@ function clearSavedInventory() {
 function saveInventory(list) {
   if (demo || !list.length) { clearSavedInventory(); return; }
   try {
-    const machines = list.map(({id,node,name,status,tags}) => ({id,node,name,status,tags}));
+    const machines = list.map(({id,node,name,status,tags,pool}) => ({id,node,name,status,tags,pool}));
     sessionStorage.setItem(INVENTORY_CACHE_KEY, JSON.stringify({
-      user:user.username, session:user.expires, revision:competition.revision, time:Date.now(), machines
+      version:INVENTORY_CACHE_VERSION, user:user.username, session:user.expires, revision:competition.revision, time:Date.now(), machines
     }));
   } catch {}
 }
@@ -290,7 +304,7 @@ function restoreInventory() {
   if (demo) return;
   try {
     const saved = JSON.parse(sessionStorage.getItem(INVENTORY_CACHE_KEY));
-    if (user.role !== 'team' || !competition.running || saved?.user !== user.username ||
+    if (user.role !== 'team' || !competition.running || saved?.version !== INVENTORY_CACHE_VERSION || saved?.user !== user.username ||
         saved.session !== user.expires || saved.revision !== competition.revision ||
         Date.now() - saved.time > INVENTORY_CACHE_AGE || !Array.isArray(saved.machines)) {
       clearSavedInventory();
@@ -454,6 +468,8 @@ function stopLive(consoleToo = true) {
 }
 function applyCompetition(state) {
   if (Number.isInteger(state.revision) && state.revision < (competition.revision ?? 0)) return;
+  if (Number.isInteger(state.folderRevision) && state.folderRevision < (competition.folderRevision ?? 0)) return;
+  const groupingChanged = (competition.folderGroupBy || 'tags') !== (state.folderGroupBy || 'tags');
   const changed = competition.running !== state.running || competition.revision !== state.revision;
   competition = state;
   if (changed && user?.role === 'team') {
@@ -461,7 +477,8 @@ function applyCompetition(state) {
     resetInventory(); clearSavedInventory();
     renderTree(); renderMain();
     if (state.running) refresh();
-  } else if (changed && user?.role === 'admin') renderMain();
+  } else if ((changed || groupingChanged) && user?.role === 'admin') renderMain();
+  else if (groupingChanged && user?.role === 'team') renderTree();
   updateLock();
 }
 function updateLock() {
@@ -646,7 +663,7 @@ function toggleCompetition() {
 
 window.addEventListener('storage', event => {
   if (!demo || event.key !== 'lockdown-demo-state') return;
-  try { const state = JSON.parse(event.newValue); demo.running = state.running; demo.changed = state.changed; if (user) applyCompetition(state); } catch {}
+  try { const state = JSON.parse(event.newValue); demo.running = state.running; demo.changed = state.changed; demo.folderGroupBy = state.folderGroupBy === 'pools' ? 'pools' : 'tags'; demo.folderRevision = state.folderRevision ?? 0; if (user) applyCompetition(state); } catch {}
 });
 document.addEventListener('click', event => { if (!event.target.closest('.console-options')) closeOptions(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeOptions(); });

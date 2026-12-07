@@ -128,7 +128,7 @@ export class Proxmox {
       console.warn(`[proxmox] inventory request=${requestContext.getStore() ?? '-'} INVALID_LIST`);
       throw new PortalError('Proxmox returned an invalid machine list.',502);
     }
-    const machines = list.filter(v=>v.type==='qemu' && !v.template).map(v=>({id:v.vmid,node:v.node,name:v.name || `VM ${v.vmid}`,status:v.status==='running'?'running':'stopped',tags:(v.tags||'').split(';').filter(Boolean),cpu:v.cpu||0,cpus:v.maxcpu||1,memory:v.mem||0,maxMemory:v.maxmem||0,disk:v.maxdisk||0,uptime:v.uptime||0,type:'qemu'}));
+    const machines = list.filter(v=>v.type==='qemu' && !v.template).map(v=>({id:v.vmid,node:v.node,name:v.name || `VM ${v.vmid}`,status:v.status==='running'?'running':'stopped',tags:(v.tags||'').split(';').filter(Boolean),pool:typeof v.pool==='string' && v.pool.trim() ? v.pool : null,cpu:v.cpu||0,cpus:v.maxcpu||1,memory:v.mem||0,maxMemory:v.maxmem||0,disk:v.maxdisk||0,uptime:v.uptime||0,type:'qemu'}));
     if (this.debug) console.info(`[proxmox] inventory request=${requestContext.getStore() ?? '-'} returned=${list.length} qemu=${machines.length}`);
     return machines;
   }
